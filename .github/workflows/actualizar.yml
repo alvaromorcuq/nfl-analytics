@@ -1,0 +1,48 @@
+name: Actualizar datos y publicar
+
+on:
+  schedule:
+    - cron: '37 10 * * *'   # cada día a las 10:37 UTC (11:37 en España en invierno)
+  workflow_dispatch:         # botón para lanzarlo a mano
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Descargar datos de nflverse
+        run: |
+          mkdir -p sitio/data
+          cp index.html sitio/
+          base=https://github.com/nflverse/nflverse-data/releases/download
+          for f in pbp/play_by_play_2026.csv.gz \
+                   ftn_charting/ftn_charting_2026.csv \
+                   pfr_advstats/advstats_week_def_2026.csv \
+                   rosters/roster_2026.csv; do
+            curl -fsSL --retry 3 -o "sitio/data/${f##*/}" "$base/$f"
+          done
+          printf '{"updated":"%s"}' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > sitio/data/meta.json
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: sitio
+
+      - uses: actions/deploy-pages@v5
+        id: deploy
