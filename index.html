@@ -619,13 +619,13 @@ const isRun=()=>tab=='Carrera'||tab=='DefCarrera',isPass=()=>tab=='Pase'||tab=='
 const isTeam=()=>['Equipos','Defensas','Pase','DefPase','Carrera','DefCarrera','Drives','DefDrives','Especiales','Disciplina'].includes(tab);
 
 /* ---------- filtros ---------- */
-const F=[['st','Fase',[['REG','Liga regular'],['POST','Playoffs'],['','Todo']]],['w1','Desde semana'],['w2','Hasta semana'],['team','Equipo (jugadores)',[['','Todos'],...Object.entries(TEAMS).map(([k,t])=>[k,t.n])]],['down','Down',[['','Todos'],['1','1.º'],['2','2.º'],['3','3.º'],['4','4.º']]],['dist','Distancia',[['','Todas'],['0-3','Corta (1-3)'],['4-6','Media (4-6)'],['7-99','Larga (7+)']]],['zone','Zona',[['','Todo el campo'],['0-20','Red zone'],['21-50','Campo rival'],['51-99','Campo propio']]],['qtr','Cuarto',[['','Todos'],['1','1.º'],['2','2.º'],['3','3.º'],['4','4.º'],['5','Prórroga']]],['gt','Partidos decididos',[['','Incluir'],['1','Excluir (WP 5-95 %)']]],['min','Mínimo']];
+const F=[['st','Fase',[['REG','Liga regular'],['POST','Playoffs'],['','Todo']]],['w1','Desde semana'],['w2','Hasta semana'],['team','Equipo',[['','Todos'],...Object.entries(TEAMS).map(([k,t])=>[k,t.n])]],['down','Down',[['','Todos'],['1','1.º'],['2','2.º'],['3','3.º'],['4','4.º']]],['dist','Distancia',[['','Todas'],['0-3','Corta (1-3)'],['4-6','Media (4-6)'],['7-99','Larga (7+)']]],['zone','Zona',[['','Todo el campo'],['0-20','Red zone'],['21-50','Campo rival'],['51-99','Campo propio']]],['qtr','Cuarto',[['','Todos'],['1','1.º'],['2','2.º'],['3','3.º'],['4','4.º'],['5','Prórroga']]],['gt','Partidos decididos',[['','Incluir'],['1','Excluir (WP 5-95 %)']]],['min','Mínimo']];
 $('#filters').innerHTML=F.map(([id,l,o])=>`<label>${l}${o?`<select id="${id}">${o.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`:`<input type="number" id="${id}" min="1">`}</label>`).join('')+'<button class="btn" id="reset">Quitar filtros</button>';
 const val=id=>$('#'+id).value;
 const dflt=id=>({st:'REG',w1:'1',w2:val('st')=='REG'?'18':'22',min:String(MIN[tab])})[id]??'';
 function reset(){posSel.clear();$('#st').value='REG';for(const[id]of F)$('#'+id).value=dflt(id)}
 reset();
-$('#filters').onchange=e=>{if(e.target.id=='st')$('#w2').value=val('st')=='REG'?18:22;draw()};
+$('#filters').onchange=e=>{if(e.target.id=='team'&&isTeam())picks=new Set(val('team')?[val('team')]:[]);if(e.target.id=='st')$('#w2').value=val('st')=='REG'?18:22;draw()};
 $('#reset').onclick=()=>{reset();draw()};
 
 /* ---------- cálculo ---------- */
@@ -645,7 +645,7 @@ function table(all){const team=all?'':val('team'),k=KEY[tab],pl=tab=='Defensores
  return posSel.size?res.filter(o=>picks.has(o.id)||posSel.has(o.pos)):res}
 const nf=(v,d)=>(+v.toFixed(d)||0).toLocaleString('es',{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt=(v,m)=>v==null||isNaN(v)?'–':nf(v,M[tab][m][1]);
-const label=o=>isTeam()?o.name:`${o.name} (${o.team})`,full=o=>isTeam()?TEAMS[o.id]?.n||o.id:o.name;
+const label=o=>isTeam()?`${TEAMS[o.id]?.n||o.id} (${o.id})`:`${o.name} (${o.team})`,full=o=>isTeam()?TEAMS[o.id]?.n||o.id:o.name;
 const ok=v=>v!=null&&!isNaN(v);
 function rank(pool,o,k){const inv=M[tab][k][3],v=pool.map(x=>x[k]).filter(ok);if(!ok(o[k])||!v.length)return null;
  let p=100*(v.filter(x=>x<o[k]).length+v.filter(x=>x==o[k]).length/2)/v.length;if(inv)p=100-p;return{r:1+v.filter(x=>inv?x<o[k]:x>o[k]).length,of:v.length,p}}
@@ -740,7 +740,7 @@ const winner=(l,k)=>{if(TREND.includes(k))return null;const v=l.map(o=>o[k]).fil
 const badge=t=>`<span class="dot" style="${paint(t)}">${esc(t||'')}</span>`;
 function buttons(el,list,cur,fn){$(el).replaceChildren(...list.map(t=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',t==cur);b.onclick=()=>fn(t);return b}))}
 function setTab(t){tab=t;const nuevo={Drives:['ppd',false,'three','ppd'],DefDrives:['ppd',true,'three','ppd'],Especiales:['fgp',false,'fgp','pnet'],Disciplina:['pen',true,'pen','yds']}[t];sel='';shown=100;picks.clear();posSel.clear();sort=t=='Defensores'?'prs':'epa';asc=t=='Defensas'||t=='DefCarrera'||t=='DefPase';[X,Y]=isRun()?['ybc','yaco']:isPass()?[t=='Pase'?'prsa':'prsg','epa']:isTeam()?['pepa','repa']:t=='Defensores'?['cmp','prs']:['suc','epa'];$('#min').value=MIN[t];if(nuevo)[sort,asc,X,Y]=nuevo}
-const open=id=>{sel=id;if(picks.size)picks.clear();view='Ficha';draw();$('.work').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+const open=id=>{sel=id;if(isTeam()&&val('team'))$('#team').value=id;if(picks.size)picks.clear();view='Ficha';draw();$('.work').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
 const toggle=id=>{picks.has(id)?picks.delete(id):picks.add(id);draw()};
 let LIST=[];
 function draw(){
@@ -755,7 +755,7 @@ function draw(){
   $('#fsum').innerHTML=`<span class="glass"><em>Semanas</em>${val('w1')} a ${val('w2')}</span><span class="glass">Filtros</span>`;
   $('#note').textContent='Cada dato lleva el puesto entre los 32 equipos (1.º es el mejor). Se marca ventaja cuando la distancia entre ataque y defensa supera 25 puntos de percentil: describe lo ocurrido, no predice el resultado. Datos: nflverse, NFL Next Gen Stats, PFR y FTN Data via nflverse.';
   drawPrevia($('#out'));try{localStorage.setItem('nfl-ui',JSON.stringify({tab,view,sort,asc,X,Y,sel,picks:[],posSel:[],f:F.map(([id])=>[id,val(id)])}))}catch{}return}buttons('#views',['Tabla','Cruce','Ficha'],view,t=>{view=t;draw()});
- const list=LIST=table(),m=M[tab],out=$('#out'),mine=picks.size?list.filter(o=>picks.has(o.id)):list;$('#hero').hidden=view!='Tabla';field(list);leaders(list);
+ const list=LIST=table(),foco=isTeam()?val('team'):'';if(foco&&!picks.size&&list.some(o=>o.id==foco))picks.add(foco);const m=M[tab],out=$('#out'),mine=picks.size?list.filter(o=>picks.has(o.id)):list;$('#hero').hidden=view!='Tabla';field(list);leaders(list);
  $('#shell').classList.toggle('sel',mine!==list&&mine.length>0);
  const chips=[...new Set([...AVAIL,...posSel])].sort();
  const base=tab.replace(/^Def(?=Pase|Carrera|Drives)/,'');$('#posf').innerHTML=isRun()||isPass()||isDrive()?[[base,'Ataque'],['Def'+base,'Defensa']].map(([t,l])=>`<button id="side-${t}" data-side="${t}" aria-pressed="${t==tab}">${l}</button>`).join('')+(isPass()&&view=='Tabla'?'<i class="sep"></i>'+BLOQUES.map(([g,l])=>`<button id="grp-${g}" data-grp="${g}" aria-pressed="${g==grp}">${l}</button>`).join(''):''):isTeam()?'':!Object.keys(pos).length?'Carga roster_2026.csv para filtrar por posición.':`<button id="pos-all" data-pos="" aria-pressed="${!posSel.size}">Todas</button>`+chips.map(c=>`<button id="pos-${esc(c)}" data-pos="${esc(c)}" aria-pressed="${posSel.has(c)}">${esc(c)}</button>`).join('');
@@ -773,7 +773,7 @@ function draw(){
  if(fid)$('#'+CSS.escape(fid))?.focus({preventScroll:true});
 }
 function drawTable(mine,list,m,out){
- const by=[...list].sort((a,b)=>ok(a[sort])-ok(b[sort])?ok(b[sort])-ok(a[sort]):(a[sort]-b[sort])*(asc?1:-1)),nth=new Map(by.map((o,i)=>[o,i+1])),s=[...by.filter(o=>picks.has(o.id)),...by.filter(o=>!picks.has(o.id))],ks=Object.keys(m).filter(k=>!isPass()||!grp||k=='n'||GRUPOS[grp][k]);
+ const by=[...list].sort((a,b)=>ok(a[sort])-ok(b[sort])?ok(b[sort])-ok(a[sort]):(a[sort]-b[sort])*(asc?1:-1)),nth=new Map(by.map((o,i)=>[o,i+1])),s=isTeam()&&val('team')&&picks.size?by.filter(o=>picks.has(o.id)):[...by.filter(o=>picks.has(o.id)),...by.filter(o=>!picks.has(o.id))],ks=Object.keys(m).filter(k=>!isPass()||!grp||k=='n'||GRUPOS[grp][k]);
  const srt=Object.fromEntries(ks.map(k=>[k,list.map(o=>o[k]).filter(ok).sort((a,b)=>a-b)]));
  const heat=(k,v)=>{if(!ok(v)||k=='n'||(isPass()?TREND:NEWTREND).includes(k))return'';const a=srt[k];let lo=0,hi=a.length;while(lo<hi){const h=lo+hi>>1;a[h]<v?lo=h+1:hi=h}let p=a.length>1?lo/(a.length-1):.5;if(m[k][3])p=1-p;return p>.5?`background:color-mix(in srgb,#34c759 ${((p-.5)*80).toFixed(0)}%,transparent)`:''};
  out.innerHTML=`<div class="wrap"><table><thead><tr><th class="name">${isTeam()?'Equipo':'Jugador'}</th>${ks.map(k=>`<th${k==sort?` aria-sort="${asc?'ascending':'descending'}"`:''}><button data-k="${k}">${m[k][0]}</button></th>`).join('')}</tr></thead><tbody>${s.slice(0,shown).map(o=>`<tr style="--c:${col(o.team)}"${picks.has(o.id)?' class="pin"':''}><td class="name"><div><u>${nth.get(o)}</u>${badge(o.team)}<button data-n="${esc(o.id)}" aria-label="${esc(full(o))}">${isTeam()?`<span class="lg">${esc(full(o))}</span><span class="sm">${esc(o.id)}</span>`:esc(full(o))}${o.pos?`<small>${esc(o.pos)}</small>`:''}</button><button class="add" data-add="${esc(o.id)}" aria-pressed="${picks.has(o.id)}" aria-label="Comparar ${esc(full(o))}" title="Añadir a la comparación">${picks.has(o.id)?'✓':'+'}</button></div></td>${ks.map(k=>`<td><span class="h" style="${heat(k,o[k])}">${fmt(o[k],k)}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>${s.length>shown?`<button class="btn more" id="more">Mostrar 100 más (quedan ${s.length-shown})</button>`:''}`;
@@ -790,14 +790,14 @@ function drawCard(list,m,out){
  <article class="ficha" style="${tc(o.team)}"><div class="who" data-abbr="${esc(o.team||'')}"><p>${isTeam()?NAMES[tab][0]:`${esc(TEAMS[o.team]?.n||o.team)}${o.pos?`, ${esc(o.pos)}`:''}`}</p><h2>${esc(full(o))}</h2><p>Temporada 2026, ${esc(weeks())}</p><div class="big">${big.map(k=>`<div><b>${fmt(o[k],k)}</b>${m[k][0]}</div>`).join('')}</div></div>
  <div class="bars">${card.map(([l,v,r,tr])=>`<div class="m"><span>${l}</span><b>${v}</b><em class="${r.p>=90&&!tr?'top':''}">${r.r}.º de ${r.of}</em><div class="t" title="Percentil ${r.p.toFixed(0)}"><i style="width:${r.p}%"></i></div></div>`).join('')}</div></article>${context(o)}`;
  $('#note').textContent=`Puesto ${o.pos?`entre ${o.pos}`:'en la liga'} con estos filtros y el mínimo fijado. La barra es el percentil, la marca central es la mediana y la estrella señala el 10 % mejor. ${$('#note').textContent}`;
- addExport('ficha_'+full(o),()=>cardPNG(o,card));$('#sel').onchange=e=>{sel=e.target.value;if(picks.size)picks=new Set([sel]);draw()}}
+ addExport('ficha_'+full(o),()=>cardPNG(o,card));$('#sel').onchange=e=>{sel=e.target.value;if(picks.size)picks=new Set([sel]);if(isTeam()&&val('team'))$('#team').value=sel;draw()}}
 function drawPlot(list,m,out){const opts=c=>Object.entries(m).map(([k,v])=>`<option value="${k}"${k==c?' selected':''}>${v[0]}</option>`).join('');
  out.innerHTML=`<div class="ax"><label>Eje horizontal<select id="x">${opts(X)}</select></label><label>Eje vertical<select id="y">${opts(Y)}</select></label><p>Las líneas oscuras son las medianas. La zona sombreada reúne lo mejor en ambos ejes.</p></div><div id="plotbox"><div id="plot"></div></div>`;
  const W=Math.max(320,$('#plot').clientWidth),H=W<620?W*1.2:Math.min(720,W*.58),q=plan(list,W,H);
  if(q.length){$('#plot').innerHTML=toSVG(q,W,H);addExport('cruce',()=>chartPNG(LIST))}else $('#plot').innerHTML='<div class="none" style="box-shadow:none"><h3>Sin datos para este cruce</h3><p>Elige otra métrica o carga el archivo que falta.</p></div>';
  $('#x').onchange=e=>{X=e.target.value;draw()};$('#y').onchange=e=>{Y=e.target.value;draw()}}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-grp],[data-side],[data-pos],[data-k],[data-add],[data-rm],[data-cmp],[data-n]');if(!t)return;const d=t.dataset;
- if(d.grp!=null){grp=d.grp;draw()}else if(d.side){if(d.side!=tab){const v=view;setTab(d.side);view=v;draw()}}else if(d.pos!=null){d.pos?posSel.has(d.pos)?posSel.delete(d.pos):posSel.add(d.pos):posSel.clear();shown=100;draw()}else if(d.k){asc=sort==d.k?!asc:!!M[tab][d.k][3];sort=d.k;draw()}else if(d.add!=null)toggle(d.add);else if(d.cmp!=null){view='Ficha';draw()}else if(d.rm!=null){d.rm?picks.delete(d.rm):picks.clear();draw()}else open(d.n)});
+ if(d.grp!=null){grp=d.grp;draw()}else if(d.side){if(d.side!=tab){const v=view;setTab(d.side);view=v;draw()}}else if(d.pos!=null){d.pos?posSel.has(d.pos)?posSel.delete(d.pos):posSel.add(d.pos):posSel.clear();shown=100;draw()}else if(d.k){asc=sort==d.k?!asc:!!M[tab][d.k][3];sort=d.k;draw()}else if(d.add!=null)toggle(d.add);else if(d.cmp!=null){view='Ficha';draw()}else if(d.rm!=null){if(isTeam()&&(!d.rm||d.rm==val('team')))$('#team').value='';d.rm?picks.delete(d.rm):picks.clear();draw()}else open(d.n)});
 $('#search').oninput=e=>{const o=LIST.find(o=>label(o)==e.target.value);if(o){e.target.value='';picks.add(o.id);draw()}};
 let lastW=innerWidth,rt;addEventListener('resize',()=>{if(innerWidth==lastW)return;lastW=innerWidth;clearTimeout(rt);rt=setTimeout(draw,150)});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>draw());
