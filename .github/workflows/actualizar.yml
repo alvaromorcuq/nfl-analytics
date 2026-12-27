@@ -36,6 +36,18 @@ jobs:
                    rosters/roster_2026.csv; do
             curl -fsSL --retry 3 -o "sitio/data/${f##*/}" "$base/$f"
           done
+          # Complementarios: si alguno falla, la web se publica igualmente
+          for f in nextgen_stats/ngs_passing.csv.gz \
+                   nextgen_stats/ngs_rushing.csv.gz \
+                   nextgen_stats/ngs_receiving.csv.gz \
+                   pfr_advstats/advstats_week_pass_2026.csv \
+                   pfr_advstats/advstats_week_rush_2026.csv \
+                   pfr_advstats/advstats_week_rec_2026.csv \
+                   snap_counts/snap_counts_2026.csv \
+                   schedules/games.csv \
+                   injuries/injuries_2026.csv; do
+            curl -fsSL --retry 3 -o "sitio/data/${f##*/}" "$base/$f" || echo "::warning::No se ha podido descargar $f"
+          done
           printf '{"updated":"%s"}' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > sitio/data/meta.json
 
       - uses: actions/configure-pages@v6
