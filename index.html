@@ -256,11 +256,11 @@ const pct=(a,f)=>a.length?100*a.filter(f).length/a.length:null;
 const sum=(a,f)=>a.reduce((s,r)=>s+(+f(r)||0),0);
 const expl=r=>+r.yards_gained>=(r.pass==1?20:10);
 const offTD=r=>r.touchdown==1&&('td_team'in r?r.td_team==r.posteam:r.interception!=1);
-const BASE={n:['Jugadas',0,a=>a.length],epa:['EPA/jugada',3,a=>avg(a,r=>r.epa)],suc:['Éxito %',1,a=>100*avg(a,r=>r.success)],ex:['Explosivas %',1,a=>pct(a,expl)],td:['TD',0,a=>sum(a,offTD)]};
+const BASE={n:['Jugadas',0,a=>a.length],epa:['EPA/play',3,a=>avg(a,r=>r.epa)],suc:['Success rate',1,a=>100*avg(a,r=>r.success)],ex:['Explosive play rate',1,a=>pct(a,expl)],td:['TD',0,a=>sum(a,offTD)]};
 const M={
 Previa:{},
 Resumen:{},
-Equipos:{...BASE,pepa:['EPA/pase',3,a=>avg(P(a),r=>r.epa)],repa:['EPA/carrera',3,a=>avg(R(a),r=>r.epa)],prate:['Pase %',1,a=>pct(a,r=>r.pass==1)],depa:['EPA permitido',3,(a,d)=>avg(d,r=>r.epa),1],dsuc:['Éxito permitido %',1,(a,d)=>100*avg(d,r=>r.success),1]},
+Equipos:{...BASE,pepa:['EPA/pass',3,a=>avg(P(a),r=>r.epa)],repa:['EPA/rush',3,a=>avg(R(a),r=>r.epa)],prate:['% de pase',1,a=>pct(a,r=>r.pass==1)],depa:['EPA permitido',3,(a,d)=>avg(d,r=>r.epa),1],dsuc:['Success rate permitido',1,(a,d)=>100*avg(d,r=>r.success),1]},
 Defensas:{},
 Pase:{},
 DefPase:{},
@@ -270,24 +270,24 @@ Drives:{},
 DefDrives:{},
 Especiales:{},
 Disciplina:{},
-Quarterbacks:{...BASE,cpoe:['CPOE',1,a=>avg(a,r=>r.cpoe)],adot:['Air yards/pase',1,a=>avg(a,r=>r.air_yards)],cmp:['Completos %',1,a=>pct(a.filter(r=>r.complete_pass==1||r.incomplete_pass==1||r.interception==1),r=>r.complete_pass==1)],sk:['Sack %',1,a=>pct(a,r=>r.sack==1),1],int:['INT',0,a=>sum(a,r=>r.interception),1]},
+Quarterbacks:{...BASE,cpoe:['CPOE',1,a=>avg(a,r=>r.cpoe)],adot:['Air yards/pase',1,a=>avg(a,r=>r.air_yards)],cmp:['% de completos',1,a=>pct(a.filter(r=>r.complete_pass==1||r.incomplete_pass==1||r.interception==1),r=>r.complete_pass==1)],sk:['Sack rate',1,a=>pct(a,r=>r.sack==1),1],int:['INT',0,a=>sum(a,r=>r.interception),1]},
 Corredores:{...BASE,yds:['Yardas',0,a=>sum(a,r=>r.yards_gained)],ypc:['Yardas/carrera',1,a=>avg(a,r=>r.yards_gained)]},
 Receptores:{...BASE,rec:['Recepciones',0,a=>sum(a,r=>r.complete_pass)],yds:['Yardas',0,a=>sum(a.filter(r=>r.complete_pass==1),r=>r.yards_gained)],adot:['aDOT',1,a=>avg(a,r=>r.air_yards)],yac:['YAC/recepción',1,a=>avg(a.filter(r=>r.complete_pass==1),r=>r.yards_after_catch)]},
 Defensores:{}};
 const chart=r=>ftn[r.game_id+'_'+r.play_id];
 const rush=(a,f)=>{const v=P(a).map(chart).filter(Boolean);return v.length?100*v.filter(f).length/v.length:null};
-M.Defensas={n:BASE.n,epa:['EPA permitido',3,BASE.epa[2],1],suc:['Éxito permitido %',1,BASE.suc[2],1],pepa:['EPA/pase permitido',3,M.Equipos.pepa[2],1],repa:['EPA/carrera permitido',3,M.Equipos.repa[2],1],ex:['Explosivas permitidas %',1,BASE.ex[2],1],sk:['Sack %',1,a=>pct(P(a),r=>r.sack==1)],int:['INT',0,M.Quarterbacks.int[2]],blz:['Blitz %',1,a=>rush(a,x=>x[0]>0)],r5:['5 rushers %',1,a=>rush(a,x=>x[1]==5)],r6:['6+ rushers %',1,a=>rush(a,x=>x[1]>=6)],eblz:['EPA con blitz',3,a=>avg(P(a).filter(r=>chart(r)?.[0]>0),r=>r.epa),1]};
+M.Defensas={n:BASE.n,epa:['EPA permitido',3,BASE.epa[2],1],suc:['Success rate permitido',1,BASE.suc[2],1],pepa:['EPA/pass permitido',3,M.Equipos.pepa[2],1],repa:['EPA/rush permitido',3,M.Equipos.repa[2],1],ex:['Explosive play rate permitido',1,BASE.ex[2],1],sk:['Sack rate',1,a=>pct(P(a),r=>r.sack==1)],int:['INT',0,M.Quarterbacks.int[2]],blz:['Blitz rate',1,a=>rush(a,x=>x[0]>0)],r5:['% con 5 rushers',1,a=>rush(a,x=>x[1]==5)],r6:['% con 6+ rushers',1,a=>rush(a,x=>x[1]>=6)],eblz:['EPA con blitz',3,a=>avg(P(a).filter(r=>chart(r)?.[0]>0),r=>r.epa),1]};
 const lado=(a,l)=>a.filter(r=>r.run_location==l),conLado=a=>a.filter(r=>r.run_location&&r.run_location!='NA');
 const share=l=>a=>{const c=conLado(a);return c.length?100*lado(c,l).length/c.length:null},epaL=l=>a=>avg(lado(a,l),r=>r.epa);
-M.Carrera={n:['Carreras',0,a=>a.length],epa:['EPA/carrera',3,BASE.epa[2]],suc:BASE.suc,ypc:['Yardas/carrera',1,a=>avg(a,r=>r.yards_gained)],yds:['Yardas',0,a=>sum(a,r=>r.yards_gained)],ex:BASE.ex,td:BASE.td,
- stf:['Carreras frenadas %',1,a=>pct(a,r=>+r.yards_gained<=0),1],conv:['Conversión en corto %',1,a=>pct(a.filter(r=>r.down>=3&&r.ydstogo<=2),r=>+r.yards_gained>=r.ydstogo)],
+M.Carrera={n:['Carreras',0,a=>a.length],epa:['EPA/rush',3,BASE.epa[2]],suc:BASE.suc,ypc:['Yardas/carrera',1,a=>avg(a,r=>r.yards_gained)],yds:['Yardas',0,a=>sum(a,r=>r.yards_gained)],ex:BASE.ex,td:BASE.td,
+ stf:['% de carreras frenadas',1,a=>pct(a,r=>+r.yards_gained<=0),1],conv:['% de conversión en corto',1,a=>pct(a.filter(r=>r.down>=3&&r.ydstogo<=2),r=>+r.yards_gained>=r.ydstogo)],
  eizq:['EPA por la izquierda',3,epaL('left')],ecen:['EPA por el centro',3,epaL('middle')],eder:['EPA por la derecha',3,epaL('right')],
- pizq:['Izquierda %',1,share('left')],pcen:['Centro %',1,share('middle')],pder:['Derecha %',1,share('right')],
- prun:['Carrera %',1,(a,d,all)=>all.length?100*a.length/all.length:null]};
+ pizq:['% por la izquierda',1,share('left')],pcen:['% por el centro',1,share('middle')],pder:['% por la derecha',1,share('right')],
+ prun:['% de carrera',1,(a,d,all)=>all.length?100*a.length/all.length:null]};
 const caja=a=>fv(a).map(c=>c[8]).filter(n=>n>0),epaCaja=(lo,hi)=>a=>avg(a.filter(r=>{const n=chart(r)?.[8];return n>=lo&&n<=hi}),r=>r.epa);
-Object.assign(M.Carrera,{boxf:['Defensores en la caja (FTN)',2,a=>{const v=caja(a);return v.length?v.reduce((p,q)=>p+q,0)/v.length:null}],box8f:['8+ en la caja % (FTN)',1,a=>{const v=caja(a);return v.length?100*v.filter(n=>n>=8).length/v.length:null}],epa8:['EPA contra 8+ en la caja',3,epaCaja(8,15)],epa6:['EPA contra caja de 6 o menos',3,epaCaja(1,6)]});
+Object.assign(M.Carrera,{boxf:['Defensores en la caja (FTN)',2,a=>{const v=caja(a);return v.length?v.reduce((p,q)=>p+q,0)/v.length:null}],box8f:['% con 8+ en la caja (FTN)',1,a=>{const v=caja(a);return v.length?100*v.filter(n=>n>=8).length/v.length:null}],epa8:['EPA contra 8+ en la caja',3,epaCaja(8,15)],epa6:['EPA contra caja de 6 o menos',3,epaCaja(1,6)]});
 /* defensa: mismas medidas, vistas como permitidas (izquierda y derecha son las del ataque) */
-const DEFN={n:'Carreras enfrentadas',epa:'EPA/carrera permitido',suc:'Éxito permitido %',ypc:'Yardas/carrera permitidas',yds:'Yardas permitidas',ex:'Explosivas permitidas %',td:'TD permitidos',stf:'Carreras frenadas %',conv:'Conversión permitida en corto %',eizq:'EPA permitido, a la izquierda',ecen:'EPA permitido, por el centro',eder:'EPA permitido, a la derecha',boxf:'Defensores en la caja propia',box8f:'8+ en la caja %, FTN',epa8:'EPA permitido con 8+ en la caja',epa6:'EPA permitido con 6 o menos',pizq:'Recibe por la izquierda %',pcen:'Recibe por el centro %',pder:'Recibe por la derecha %',prun:'Carreras enfrentadas %'};
+const DEFN={n:'Carreras enfrentadas',epa:'EPA/rush permitido',suc:'Success rate permitido',ypc:'Yardas/carrera permitidas',yds:'Yardas permitidas',ex:'Explosive play rate permitido',td:'TD permitidos',stf:'% de carreras frenadas',conv:'% de conversión permitido en corto',eizq:'EPA permitido, a la izquierda',ecen:'EPA permitido, por el centro',eder:'EPA permitido, a la derecha',boxf:'Defensores en la caja propia',box8f:'% con 8+ en la caja, FTN',epa8:'EPA permitido con 8+ en la caja',epa6:'EPA permitido con 6 o menos',pizq:'% recibido por la izquierda',pcen:'% recibido por el centro',pder:'% recibido por la derecha',prun:'% de carreras enfrentadas'};
 for(const[k,[,d,f,inv]]of Object.entries(M.Carrera))M.DefCarrera[k]=[DEFN[k],d,f,k=='stf'?0:['n','pizq','pcen','pder','prun','boxf','box8f'].includes(k)?inv:1];
 /* ---------- juego de pase por equipo ---------- */
 const att=a=>a.filter(r=>r.complete_pass==1||r.incomplete_pass==1||r.interception==1),deep=a=>a.filter(r=>r.air_yards!==''&&r.air_yards!=null&&+r.air_yards>=20);
@@ -301,52 +301,52 @@ const sacks=a=>a.filter(r=>r.sack==1);
 const PASE=[ /* bloque, clave, nombre ataque, nombre defensa, decimales, función, mejor: 1 alto, -1 bajo, 0 tendencia */
 ['E','n','Dropbacks','Dropbacks enfrentados',0,a=>a.length,0],
 ['E','epa','EPA/dropback','EPA/dropback permitido',3,BASE.epa[2],1],
-['E','suc','Éxito %','Éxito permitido %',1,BASE.suc[2],1],
+['E','suc','Success rate','Success rate permitido',1,BASE.suc[2],1],
 ['E','ypa','Yardas netas/dropback','Yardas netas permitidas/dropback',1,a=>avg(a,r=>r.yards_gained),1],
 ['E','yds','Yardas netas','Yardas netas permitidas',0,a=>sum(a,r=>r.yards_gained),1],
-['E','ex','Explosivas %','Explosivas permitidas %',1,BASE.ex[2],1],
+['E','ex','Explosive play rate','Explosive play rate permitido',1,BASE.ex[2],1],
 ['E','td','TD','TD permitidos',0,BASE.td[2],1],
-['E','conv3','Conversión en 3.º down %','3.º down permitido %',1,a=>pct(a.filter(r=>r.down==3),gana),1],
+['E','conv3','% de conversión en 3.º down','% de conversión en 3.º down permitido',1,a=>pct(a.filter(r=>r.down==3),gana),1],
 ['E','eizq','EPA a la izquierda','EPA permitido, a la izquierda',3,epaP('left'),1],
 ['E','ecen','EPA por el centro','EPA permitido, por el centro',3,epaP('middle'),1],
 ['E','eder','EPA a la derecha','EPA permitido, a la derecha',3,epaP('right'),1],
-['Q','cmp','Completos %','Completos permitidos %',1,a=>pct(att(a),r=>r.complete_pass==1),1],
+['Q','cmp','% de completos','% de completos permitidos',1,a=>pct(att(a),r=>r.complete_pass==1),1],
 ['Q','cpoe','CPOE','CPOE permitido',1,a=>avg(a,r=>r.cpoe),1],
 ['Q','int','INT','INT logradas',0,a=>sum(a,r=>r.interception),-1],
-['Q','intp','INT %','INT % logradas',1,a=>pct(att(a),r=>r.interception==1),-1],
-['Q','iw','Pases interceptables %','Pases interceptables forzados %',1,ft(6,att),-1],
-['Q','sk','Sack %','Sack % logrado',1,a=>pct(a,r=>r.sack==1),-1],
-['Q','hit','Golpes al QB %','Golpes al QB logrados %',1,a=>pct(a,r=>r.qb_hit==1),-1],
-['Q','scr','Scrambles %','Scrambles del rival %',1,a=>pct(a,r=>r.qb_scramble==1),0],
-['Q','oop','Fuera del pocket %','Rival fuera del pocket %',1,ft(5),0],
-['Q','qbf','Sacks culpa del QB %','Sacks culpa del QB rival %',1,fp(9,sacks),-1],
-['Q','read1','Primera lectura %','Primera lectura del rival %',1,read('1'),0],
-['Q','chk','Checkdowns %','Checkdowns del rival %',1,read('CHK'),0],
-['R','cont','Balones disputados %','Balones disputados forzados %',1,fp(11,att),0],
-['S','rpo','RPO %','RPO del rival %',1,fp(12),0],
+['Q','intp','INT rate','INT rate logrado',1,a=>pct(att(a),r=>r.interception==1),-1],
+['Q','iw','% de pases interceptables','% de pases interceptables forzados',1,ft(6,att),-1],
+['Q','sk','Sack rate','Sack rate logrado',1,a=>pct(a,r=>r.sack==1),-1],
+['Q','hit','% de golpes al QB','% de golpes al QB logrados',1,a=>pct(a,r=>r.qb_hit==1),-1],
+['Q','scr','Scramble rate','Scramble rate del rival',1,a=>pct(a,r=>r.qb_scramble==1),0],
+['Q','oop','% fuera del pocket','% del rival fuera del pocket',1,ft(5),0],
+['Q','qbf','% de sacks culpa del QB','% de sacks culpa del QB rival',1,fp(9,sacks),-1],
+['Q','read1','% de primera lectura','% de primera lectura del rival',1,read('1'),0],
+['Q','chk','Checkdown rate','Checkdown rate del rival',1,read('CHK'),0],
+['R','cont','% de balones disputados','% de balones disputados forzados',1,fp(11,att),0],
+['S','rpo','RPO rate','RPO rate del rival',1,fp(12),0],
 ['R','adot','Air yards/pase','Air yards/pase rival',1,a=>avg(a,r=>r.air_yards),0],
-['R','deep','Pases profundos %','Pases profundos del rival %',1,a=>pct(att(a),r=>+r.air_yards>=20),0],
+['R','deep','% de pases profundos','% de pases profundos del rival',1,a=>pct(att(a),r=>+r.air_yards>=20),0],
 ['R','epadeep','EPA en pases profundos','EPA permitido en profundo',3,a=>avg(deep(a),r=>r.epa),1],
 ['R','yac','YAC/recepción','YAC permitidas/recepción',1,a=>avg(a.filter(r=>r.complete_pass==1),r=>r.yards_after_catch),1],
-['R','catch','Pases atrapables %','Pases atrapables del rival %',1,ft(7,att),1],
-['S','prate','Pase %','Pase % del rival',1,(a,d,all)=>pct(all,r=>r.pass==1),0],
+['R','catch','% de pases atrapables','% de pases atrapables del rival',1,ft(7,att),1],
+['S','prate','% de pase','% de pase del rival',1,(a,d,all)=>pct(all,r=>r.pass==1),0],
 ['S','proe','PROE (pase sobre lo esperado)','PROE del rival',1,(a,d,all)=>avg(all,r=>r.pass_oe),0],
-['S','shot','Escopeta %','Escopeta del rival %',1,a=>pct(a,r=>r.shotgun==1),0],
-['S','papct','Play action %','Play action del rival %',1,ft(2),0],
+['S','shot','Shotgun rate','Shotgun rate del rival',1,a=>pct(a,r=>r.shotgun==1),0],
+['S','papct','Play action rate','Play action rate del rival',1,ft(2),0],
 ['S','epapa','EPA con play action','EPA permitido con play action',3,a=>avg(fc(a,2),r=>r.epa),1],
-['S','scrpct','Screens %','Screens del rival %',1,ft(3),0],
-['S','motpct','Motion %','Motion del rival %',1,ft(4),0],
-['S','blz','Blitz recibido %','Blitz %',1,a=>rush(a,x=>x[0]>0),0],
+['S','scrpct','Screen rate','Screen rate del rival',1,ft(3),0],
+['S','motpct','Motion rate','Motion rate del rival',1,ft(4),0],
+['S','blz','Blitz rate recibido','Blitz rate',1,a=>rush(a,x=>x[0]>0),0],
 ['S','eblz','EPA contra blitz','EPA permitido con blitz',3,a=>avg(P(a).filter(r=>chart(r)?.[0]>0),r=>r.epa),1]];
 const PASEX=[ /* semanales */
-['Q','prsa','prsg','Presión sufrida %','Presión generada %',1,-1],
-['Q','bad','bad','Pases malos %','Pases malos forzados %',1,-1],
+['Q','prsa','prsg','Pressure rate sufrido','Pressure rate generado',1,-1],
+['Q','bad','bad','% de pases malos','% de pases malos forzados',1,-1],
 ['Q','ttt','ttt','Tiempo para lanzar (s)','Tiempo para lanzar del rival (s)',2,0],
-['Q','agg','agg','Agresividad %','Agresividad del rival %',1,0],
+['Q','agg','agg','% de agresividad','% de agresividad del rival',1,0],
 ['Q','ay2s','ay2s','Air yards respecto al primer down','Air yards del rival respecto al primer down',1,0],
 ['R','sep','sep','Separación (yardas)','Separación permitida (yardas)',1,1],
 ['R','yacoe','yacoe','YAC sobre lo esperado','YAC sobre lo esperado permitidas',1,1],
-['R','rdrop','rdrop','Drops %','Drops del rival %',1,-1],
+['R','rdrop','rdrop','Drop rate','Drop rate del rival',1,-1],
 ['R','brk','brk','Placajes rotos tras recepción','Placajes rotos por el rival',0,1]];
 /* mejor: en defensa el sentido se invierte, salvo en las tendencias */
 const GRUPOS={E:{},Q:{},R:{},S:{}},menor=(m,def)=>m==0?0:(m<0)!=def?1:0;
@@ -359,24 +359,24 @@ Object.assign(CARD,{Carrera:['epa','suc','ypc','ex','stf','conv','epa8','epa6','
  Especiales:['fgp','fg39','fg49','fg50','xpp','pnet','in20','pr','prc','kr','krc','tb'],Disciplina:['pen','yds','off','dfs','stp','pre','hold','dpi','per','fdg','epap','riv']});
 const BLOQUES=[['E','Eficacia'],['Q','Quarterback'],['R','Receptores'],['S','Esquema'],['','Todo']];
 let grp='E';
-Object.assign(M.Quarterbacks,{qbf:['Sacks culpa suya %',1,fp(9,sacks),1],read1:['Primera lectura %',1,read('1')],chk:['Checkdowns %',1,read('CHK')],cont:['Balones disputados %',1,fp(11,att)],rpo:['RPO %',1,fp(12)]});
+Object.assign(M.Quarterbacks,{qbf:['% de sacks culpa suya',1,fp(9,sacks),1],read1:['% de primera lectura',1,read('1')],chk:['Checkdown rate',1,read('CHK')],cont:['% de balones disputados',1,fp(11,att)],rpo:['RPO rate',1,fp(12)]});
 Object.assign(M.Corredores,{boxf:['Defensores en la caja (FTN)',2,a=>{const v=caja(a);return v.length?v.reduce((p,q)=>p+q,0)/v.length:null}],epa8:['EPA contra 8+ en la caja',3,epaCaja(8,15)]});
 /* cuotas: sobre los pases de su equipo en los partidos en los que aparece */
 const cuota=(a,all,f)=>{const ks=new Set(a.map(r=>r.game_id+'|'+r.posteam));let t=0;for(const k of ks)t+=f(all.get(k)||[]);return t?100*f(a)/t:null},aire=a=>sum(a,r=>r.air_yards),cu=a=>a.length;
-Object.assign(M.Receptores,{tgt:['Targets',0,cu],tsh:['Cuota de targets %',1,(a,d,all)=>cuota(a,all,cu)],ash:['Cuota de air yards %',1,(a,d,all)=>cuota(a,all,aire)],wopr:['WOPR (peso en el ataque aéreo)',2,(a,d,all)=>{const t=cuota(a,all,cu),y=cuota(a,all,aire);return t==null||y==null?null:(1.5*t+.7*y)/100}],cont:['Balones disputados %',1,fp(11)]});
+Object.assign(M.Receptores,{tgt:['Targets',0,cu],tsh:['Target share',1,(a,d,all)=>cuota(a,all,cu)],ash:['Air yards share',1,(a,d,all)=>cuota(a,all,aire)],wopr:['WOPR (peso en el ataque aéreo)',2,(a,d,all)=>{const t=cuota(a,all,cu),y=cuota(a,all,aire);return t==null||y==null?null:(1.5*t+.7*y)/100}],cont:['% de balones disputados',1,fp(11)]});
 const S=k=>a=>sum(a,r=>r[k]),per=(k,d,x=1)=>a=>{const b=sum(a,r=>r[d]);return b?x*sum(a,r=>r[k])/b:null};
-M.Defensores={n:['Partidos',0,a=>a.length],tgt:['Targets',0,S('def_targets')],cmp:['Completos permitidos %',1,per('def_completions_allowed','def_targets',100),1],ypt:['Yardas/target',1,per('def_yards_allowed','def_targets'),1],tdp:['TD permitidos',0,S('def_receiving_td_allowed'),1],int:['INT',0,S('def_ints')],prs:['Presiones',0,S('def_pressures')],sk:['Sacks',1,S('def_sacks')],bl:['Blitzes',0,S('def_times_blitzed')],tkl:['Placajes',0,S('def_tackles_combined')],mt:['Placajes fallados',0,S('def_missed_tackles'),1]};
+M.Defensores={n:['Partidos',0,a=>a.length],tgt:['Targets',0,S('def_targets')],cmp:['% de completos permitidos',1,per('def_completions_allowed','def_targets',100),1],ypt:['Yardas/target',1,per('def_yards_allowed','def_targets'),1],tdp:['TD permitidos',0,S('def_receiving_td_allowed'),1],int:['INT',0,S('def_ints')],prs:['Presiones',0,S('def_pressures')],sk:['Sacks',1,S('def_sacks')],bl:['Blitzes',0,S('def_times_blitzed')],tkl:['Placajes',0,S('def_tackles_combined')],mt:['Placajes fallados',0,S('def_missed_tackles'),1]};
 /* ---------- métricas semanales: Next Gen Stats, PFR y snaps ---------- */
 let X2={},link={};
 const EXTRA={ /* clave: [nombre, decimales, menorEsMejor] */
-Equipos:{prsa:['Presión sufrida %',1,1],rdrop:['Drops de receptores %',1,1]},
-Defensas:{prsg:['Presión generada %',1]},
-Carrera:{ybc:['Yardas antes del contacto',1],yaco:['Yardas tras contacto',1],brk:['Placajes rotos',0],ryoe:['Yardas sobre lo esperado/carrera',2],box8:['8+ en la caja % (Next Gen)',1]},
-DefCarrera:{ybc:['Yardas antes del contacto permitidas',1,1],yaco:['Yardas tras contacto permitidas',1,1],brk:['Placajes rotos por el rival',0,1],ryoe:['Yardas sobre lo esperado permitidas',2,1],box8:['8+ en la caja %',1]},
-Quarterbacks:{ttt:['Tiempo para lanzar (s)',2],agg:['Agresividad %',1],prsa:['Presión sufrida %',1,1],bad:['Pases malos %',1,1],rdrop:['Drops de sus receptores %',1],snap:['Snaps %',1]},
-Corredores:{ryoe:['Yardas sobre lo esperado/carrera',2],box8:['8+ en la caja %',1],ybc:['Yardas antes del contacto',1],yaco:['Yardas tras contacto',1],brk:['Placajes rotos',0],snap:['Snaps %',1]},
-Receptores:{sep:['Separación (yardas)',1],yacoe:['YAC sobre lo esperado',1],dropr:['Drops %',1,1],brk:['Placajes rotos',0],snap:['Snaps %',1]},
-Defensores:{snap:['Snaps %',1]}};
+Equipos:{prsa:['Pressure rate sufrido',1,1],rdrop:['Drop rate de receptores',1,1]},
+Defensas:{prsg:['Pressure rate generado',1]},
+Carrera:{ybc:['Yardas antes del contacto',1],yaco:['Yardas tras contacto',1],brk:['Placajes rotos',0],ryoe:['Yardas sobre lo esperado/carrera',2],box8:['% con 8+ en la caja (Next Gen)',1]},
+DefCarrera:{ybc:['Yardas antes del contacto permitidas',1,1],yaco:['Yardas tras contacto permitidas',1,1],brk:['Placajes rotos por el rival',0,1],ryoe:['Yardas sobre lo esperado permitidas',2,1],box8:['% con 8+ en la caja',1]},
+Quarterbacks:{ttt:['Tiempo para lanzar (s)',2],agg:['% de agresividad',1],prsa:['Pressure rate sufrido',1,1],bad:['% de pases malos',1,1],rdrop:['Drop rate de sus receptores',1],snap:['Snap share',1]},
+Corredores:{ryoe:['Yardas sobre lo esperado/carrera',2],box8:['% con 8+ en la caja',1],ybc:['Yardas antes del contacto',1],yaco:['Yardas tras contacto',1],brk:['Placajes rotos',0],snap:['Snap share',1]},
+Receptores:{sep:['Separación (yardas)',1],yacoe:['YAC sobre lo esperado',1],dropr:['Drop rate',1,1],brk:['Placajes rotos',0],snap:['Snap share',1]},
+Defensores:{snap:['Snap share',1]}};
 for(const[,k,kd,n,nd,d,m]of PASEX){(EXTRA.Pase??={})[k]=[n,d,menor(m,false)];(EXTRA.DefPase??={})[kd]=[nd,d,menor(m,true)]}
 for(const[t,m]of Object.entries(EXTRA))for(const[k,[n,d,inv]]of Object.entries(m))M[t][k]=[n,d,()=>null,inv];
 const NEWTREND=['ttt','agg','box8','snap','pizq','pcen','pder','prun','deep','proe','shot','papct','scrpct','motpct','scr','oop','ay2s','read1','chk','rpo','boxf','box8f'];
@@ -466,27 +466,27 @@ const rz=a=>a.filter(r=>r.rz);
 const SERIES=[ /* clave, ataque, defensa, decimales, función, sentido: 1 alto, -1 bajo, 0 tendencia */
 ['n','Series','Series enfrentadas',0,a=>a.length,0],
 ['ppd','Puntos/serie','Puntos permitidos/serie',2,a=>avg(a,PTS),1],
-['score','Series con puntos %','Series con puntos permitidas %',1,res('Touchdown','Field goal'),1],
-['tdp','Series con TD %','Series con TD permitidas %',1,res('Touchdown'),1],
-['fgs','Series con field goal %','Series con field goal permitidas %',1,res('Field goal'),0],
-['puntp','Series que acaban en punt %','Punts forzados %',1,res('Punt'),-1],
-['to','Series con pérdida %','Pérdidas forzadas %',1,res('Turnover','Turnover on downs','Opp touchdown'),-1],
-['three','Tres y fuera %','Tres y fuera forzados %',1,a=>pct(a,r=>r.res=='Punt'&&!r.fd),-1],
+['score','% de series con puntos','% de series con puntos permitidas',1,res('Touchdown','Field goal'),1],
+['tdp','% de series con TD','% de series con TD permitidas',1,res('Touchdown'),1],
+['fgs','% de series con field goal','% de series con field goal permitidas',1,res('Field goal'),0],
+['puntp','% de series que acaban en punt','% de punts forzados',1,res('Punt'),-1],
+['to','% de series con pérdida','% de pérdidas forzadas',1,res('Turnover','Turnover on downs','Opp touchdown'),-1],
+['three','% de tres y fuera','% de tres y fuera forzados',1,a=>pct(a,r=>r.res=='Punt'&&!r.fd),-1],
 ['ppl','Jugadas/serie','Jugadas permitidas/serie',1,a=>avg(a,r=>r.plays),0],
 ['ydd','Yardas/serie','Yardas permitidas/serie',1,a=>avg(a,r=>r.yds),1],
 ['ini','Inicio medio (yarda propia)','Inicio medio del rival',1,a=>avg(a,r=>r.start),1],
 ['rzn','Visitas a la red zone','Visitas rivales a la red zone',0,a=>rz(a).length,1],
-['rzp','Series que llegan a red zone %','Series rivales que llegan a red zone %',1,a=>pct(a,r=>r.rz),1],
-['rztd','TD en red zone %','TD permitidos en red zone %',1,a=>pct(rz(a),TD),1],
+['rzp','% de series que llegan a red zone','% de series rivales que llegan a red zone',1,a=>pct(a,r=>r.rz),1],
+['rztd','% de TD en red zone','% de TD permitidos en red zone',1,a=>pct(rz(a),TD),1],
 ['rzpts','Puntos por visita a red zone','Puntos permitidos por visita',2,a=>avg(rz(a),PTS),1],
-['gtg','TD en goal to go %','TD permitidos en goal to go %',1,a=>pct(a.filter(r=>r.gtg),TD),1]];
+['gtg','% de TD en goal to go','% de TD permitidos en goal to go',1,a=>pct(a.filter(r=>r.gtg),TD),1]];
 for(const[k,n,nd,d,f,m]of SERIES){M.Drives[k]=[n,d,f,menor(m,false)];M.DefDrives[k]=[nd,d,f,menor(m,true)]}
 const K=k=>a=>a.filter(r=>r.k==k),acierto=(k,lo=0,hi=99)=>a=>pct(K(k)(a).filter(r=>k=='xp'||(r.d>=lo&&r.d<=hi)),r=>r.ok),media=(k,f='d')=>a=>avg(K(k)(a),r=>r[f]);
-M.Especiales={n:['Jugadas especiales',0,a=>a.length],fgp:['Field goals %',1,acierto('fg')],fgm:['Field goals anotados',0,a=>sum(K('fg')(a),r=>r.ok)],fga:['Field goals intentados',0,a=>K('fg')(a).length],fg39:['FG hasta 39 yardas %',1,acierto('fg',0,39)],fg49:['FG de 40 a 49 %',1,acierto('fg',40,49)],fg50:['FG de 50 o más %',1,acierto('fg',50,99)],
- fgl:['FG más largo',0,a=>{const v=K('fg')(a).filter(r=>r.ok).map(r=>r.d);return v.length?Math.max(...v):null}],xpp:['Extra points %',1,acierto('xp')],
- pg:['Punt: yardas brutas',1,media('punt')],pnet:['Punt: yardas netas',1,media('punt','net')],in20:['Punts dentro de la 20 %',1,a=>pct(K('punt')(a),r=>r.in20)],
+M.Especiales={n:['Jugadas especiales',0,a=>a.length],fgp:['% de field goals',1,acierto('fg')],fgm:['Field goals anotados',0,a=>sum(K('fg')(a),r=>r.ok)],fga:['Field goals intentados',0,a=>K('fg')(a).length],fg39:['% de FG hasta 39 yardas',1,acierto('fg',0,39)],fg49:['% de FG de 40 a 49',1,acierto('fg',40,49)],fg50:['% de FG de 50 o más',1,acierto('fg',50,99)],
+ fgl:['FG más largo',0,a=>{const v=K('fg')(a).filter(r=>r.ok).map(r=>r.d);return v.length?Math.max(...v):null}],xpp:['% de extra points',1,acierto('xp')],
+ pg:['Punt: yardas brutas',1,media('punt')],pnet:['Punt: yardas netas',1,media('punt','net')],in20:['% de punts dentro de la 20',1,a=>pct(K('punt')(a),r=>r.in20)],
  pr:['Retorno de punt (yardas)',1,media('pr')],prc:['Retorno de punt permitido',1,media('prc'),1],kr:['Retorno de kickoff (yardas)',1,media('kr')],krc:['Retorno de kickoff permitido',1,media('krc'),1],
- tb:['Kickoffs en touchback %',1,a=>pct(K('ko')(a),r=>r.tb)],rtd:['TD de retorno',0,a=>sum(a.filter(r=>r.k=='pr'||r.k=='kr'),r=>r.td)],rtdc:['TD de retorno permitidos',0,a=>sum(a.filter(r=>r.k=='prc'||r.k=='krc'),r=>r.td),1]};
+ tb:['Touchback rate',1,a=>pct(K('ko')(a),r=>r.tb)],rtd:['TD de retorno',0,a=>sum(a.filter(r=>r.k=='pr'||r.k=='kr'),r=>r.td)],rtdc:['TD de retorno permitidos',0,a=>sum(a.filter(r=>r.k=='prc'||r.k=='krc'),r=>r.td),1]};
 let PG=new Map,PR=new Map; /* partidos jugados y penalizaciones del rival */
 const pj=a=>PG.get(a[0]?.team)?.size||0,pp=f=>a=>pj(a)?f(a)/pj(a):null,tipo=(...t)=>a=>a.filter(r=>t.includes(r.type)).length;
 M.Disciplina={n:['Penalizaciones',0,a=>a.length,1],pen:['Penalizaciones/partido',1,pp(a=>a.length),1],yds:['Yardas/partido',1,pp(a=>sum(a,r=>r.y)),1],
@@ -503,11 +503,11 @@ function auxSrc(){if(isDrive())return AUX.drv.filter(semana);if(tab=='Especiales
 /* ---------- previa de partido ---------- */
 let partido='';
 const stats=t=>{const old=tab;tab=t;const r=table(true);tab=old;return r};
-const CRUCES=[['Pase','Pase','DefPase',[['epa','EPA por dropback','epa'],['suc','Éxito %','suc'],['ypa','Yardas netas por dropback','ypa'],['ex','Explosivas %','ex'],['prsa','Presión sobre el QB %','prsg'],['sk','Sack %','sk'],['intp','Intercepción %','intp']]],
- ['Carrera','Carrera','DefCarrera',[['epa','EPA por carrera','epa'],['suc','Éxito %','suc'],['ypc','Yardas por carrera','ypc'],['stf','Carreras frenadas %','stf'],['ybc','Yardas antes del contacto','ybc']]],
- ['Series y red zone','Drives','DefDrives',[['ppd','Puntos por serie','ppd'],['three','Tres y fuera %','three'],['rztd','TD en red zone %','rztd']]]];
-const EQUIPO=[['Especiales','fgp','Field goals %'],['Especiales','pnet','Punt: yardas netas'],['Especiales','kr','Retorno de kickoff'],['Disciplina','pen','Penalizaciones por partido'],['Disciplina','yds','Yardas de castigo por partido']];
-const CORTO={Paseepa:'EPA por pase',Paseprsa:'Presión sobre el QB %',Paseex:'Pases explosivos %',Carreraepa:'EPA por carrera',Carreraypc:'Yardas por carrera'};
+const CRUCES=[['Pase','Pase','DefPase',[['epa','EPA/dropback','epa'],['suc','Success rate','suc'],['ypa','Yardas netas por dropback','ypa'],['ex','Explosive play rate','ex'],['prsa','Pressure rate','prsg'],['sk','Sack rate','sk'],['intp','INT rate','intp']]],
+ ['Carrera','Carrera','DefCarrera',[['epa','EPA/rush','epa'],['suc','Success rate','suc'],['ypc','Yardas por carrera','ypc'],['stf','% de carreras frenadas','stf'],['ybc','Yardas antes del contacto','ybc']]],
+ ['Series y red zone','Drives','DefDrives',[['ppd','Puntos por serie','ppd'],['three','% de tres y fuera','three'],['rztd','% de TD en red zone','rztd']]]];
+const EQUIPO=[['Especiales','fgp','% de field goals'],['Especiales','pnet','Punt: yardas netas'],['Especiales','kr','Retorno de kickoff'],['Disciplina','pen','Penalizaciones por partido'],['Disciplina','yds','Yardas de castigo por partido']];
+const CORTO={Paseepa:'EPA/pass',Paseprsa:'Pressure rate',Paseex:'Explosive play rate',Carreraepa:'EPA/rush',Carreraypc:'Yardas por carrera'};
 const EN_PNG={Pase:['epa','prsa','ex'],Carrera:['epa','ypc'],'Series y red zone':['ppd','rztd']};
 function cruce(){const S0={};for(const t of['Pase','DefPase','Carrera','DefCarrera','Drives','DefDrives','Especiales','Disciplina'])S0[t]=stats(t);
  const uno=(t,team,k)=>{const o=S0[t].find(x=>x.id==team);if(!o)return null;const old=tab;tab=t;const r=rank(S0[t],o,k),v=fmt(o[k],k);tab=old;return r?{v,r:r.r,of:r.of,p:r.p}:null};
@@ -548,11 +548,11 @@ async function previaPNG(g,A,H){const a=g.away_team,h=g.home_team,k=await canvas
 let jugado='';
 const media_=a=>a.length?a.reduce((p,q)=>p+q,0)/a.length:null;
 /* clave, etiqueta, decimales, sentido (1 alto, -1 bajo, 0 sin juicio), grupo de claves, función(t) con t = equipo en un partido */
-const G=[['epa','EPA por jugada',3,1,'total',t=>avg(t.a,r=>r.epa)],['suc','Éxito %',1,1,'total',t=>{const v=avg(t.a,r=>r.success);return v==null?null:100*v}],
- ['yds','Yardas totales',0,1,'',t=>sum(t.a,r=>r.yards_gained)],['pepa','EPA por pase',3,1,'pase',t=>avg(P(t.a),r=>r.epa)],['pyds','Yardas netas de pase',0,1,'',t=>sum(P(t.a),r=>r.yards_gained)],
- ['repa','EPA por carrera',3,1,'carrera',t=>avg(R(t.a),r=>r.epa)],['ryds','Yardas de carrera',0,1,'',t=>sum(R(t.a),r=>r.yards_gained)],['ex','Jugadas explosivas',0,1,'explosivas',t=>t.a.filter(expl).length],
- ['d3','Conversión en 3.º down %',1,1,'situacion',t=>pct(t.a.filter(r=>r.down==3),r=>+r.yards_gained>=+r.ydstogo||offTD(r))],['ppd','Puntos por serie',2,1,'',t=>avg(t.d,PTS)],['rztd','TD en red zone %',1,1,'redzone',t=>pct(rz(t.d),TD)],
- ['per','Balones perdidos',0,-1,'balones',t=>t.g?t.g.int+t.g.fl:null],['sk','Sacks sufridos',0,-1,'sacks',t=>t.a.filter(r=>r.sack==1).length],['prs','Presión sufrida %',1,-1,'presion',t=>{const x=t.q.reduce((s,r)=>s+(+r.times_pressured||0),0),n=P(t.a).length;return t.q.length&&n?100*x/n:null}],
+const G=[['epa','EPA/play',3,1,'total',t=>avg(t.a,r=>r.epa)],['suc','Success rate',1,1,'total',t=>{const v=avg(t.a,r=>r.success);return v==null?null:100*v}],
+ ['yds','Yardas totales',0,1,'',t=>sum(t.a,r=>r.yards_gained)],['pepa','EPA/pass',3,1,'pase',t=>avg(P(t.a),r=>r.epa)],['pyds','Yardas netas de pase',0,1,'',t=>sum(P(t.a),r=>r.yards_gained)],
+ ['repa','EPA/rush',3,1,'carrera',t=>avg(R(t.a),r=>r.epa)],['ryds','Yardas de carrera',0,1,'',t=>sum(R(t.a),r=>r.yards_gained)],['ex','Explosive plays',0,1,'explosivas',t=>t.a.filter(expl).length],
+ ['d3','% de conversión en 3.º down',1,1,'situacion',t=>pct(t.a.filter(r=>r.down==3),r=>+r.yards_gained>=+r.ydstogo||offTD(r))],['ppd','Puntos por serie',2,1,'',t=>avg(t.d,PTS)],['rztd','% de TD en red zone',1,1,'redzone',t=>pct(rz(t.d),TD)],
+ ['per','Balones perdidos',0,-1,'balones',t=>t.g?t.g.int+t.g.fl:null],['sk','Sacks sufridos',0,-1,'sacks',t=>t.a.filter(r=>r.sack==1).length],['prs','Pressure rate sufrido',1,-1,'presion',t=>{const x=t.q.reduce((s,r)=>s+(+r.times_pressured||0),0),n=P(t.a).length;return t.q.length&&n?100*x/n:null}],
  ['pen','Penalizaciones',0,-1,'castigo',t=>t.f.length],['peny','Yardas de castigo',0,-1,'',t=>sum(t.f,r=>r.y)],['proe','PROE (pase sobre lo esperado)',1,0,'',t=>avg(t.a,r=>r.pass_oe)]];
 function porPartido(){const k=r=>r.game_id+'|'+r.team,A=group(rows,r=>r.game_id+'|'+r.posteam),D_=group(AUX.drv,k),F_=group(AUX.pen,k),Q=group(X2.pass||[],r=>r.game_id+'|'+tm(r.team)),GM=new Map((AUX.gm||[]).map(r=>[k(r),r]));
  const out=new Map;for(const[id,a]of A){const t={a,d:D_.get(id)||[],f:F_.get(id)||[],q:Q.get(id)||[],g:GM.get(id)},v={};for(const[key,,,,,f]of G)v[key]=f(t);out.set(id,v)}return out}
@@ -568,7 +568,7 @@ const RELOJ=r=>`${r.qtr>4?'Prórroga':`${r.qtr}.º cuarto`}${r.time?`, ${r.time}
 function jugada(r){const y=`${r.yd} yardas`;
  if(r.pen)return`Penalización: ${r.pen}`;
  if(r.int)return`Intercepción a ${r.passer}${r.rtd?', devuelta para touchdown':''}`;
- if(r.fl)return`Balón suelto perdido por ${r.fum}${r.rtd?', devuelto para touchdown':''}`;
+ if(r.fl)return`Fumble perdido por ${r.fum}${r.rtd?', devuelto para touchdown':''}`;
  if(r.type=='field_goal')return`Field goal ${r.fg=='made'?'anotado':r.fg=='blocked'?'bloqueado':'fallado'} de ${r.kd} yardas`;
  if(r.type=='punt'||r.type=='kickoff')return r.blk?'Punt bloqueado':r.rtd?`Retorno de ${r.type} para touchdown`:`Jugada de ${r.type}`;
  if(r.sack)return`Sack a ${r.passer}`;
@@ -579,7 +579,7 @@ function jugada(r){const y=`${r.yd} yardas`;
 const claveJugadas=g=>(AUX.big||[]).filter(r=>r.game_id==g.game_id).sort((a,b)=>Math.abs(b.epa)-Math.abs(a.epa)).slice(0,5).map(r=>({team:r.epa>0?r.pos:r.def,txt:jugada(r),cuando:RELOJ(r),epa:Math.abs(r.epa)}));
 function destacados(g,team){const a=rows.filter(r=>r.game_id==g.game_id&&r.posteam==team),out=[],mejor=(key,score)=>[...group(a.filter(r=>r[key]),r=>r[key+'_id']||r[key]).values()].sort((p,q)=>score(q)-score(p));
  const yd=x=>sum(x.filter(r=>r.complete_pass==1),r=>r.yards_gained),tds=x=>x.filter(offTD).length,td=x=>tds(x)?`, ${tds(x)} TD`:'';
- const q=mejor('passer',x=>x.length)[0];if(q){const att=q.filter(r=>r.complete_pass==1||r.incomplete_pass==1||r.interception==1),i=sum(q,r=>r.interception);out.push([q[0].passer,`${att.filter(r=>r.complete_pass==1).length}/${att.length}, ${yd(q)} yardas${td(q.filter(r=>r.complete_pass==1))}${i?`, ${i} INT`:''}. ${nf(avg(q,r=>r.epa),2)} EPA por dropback`])}
+ const q=mejor('passer',x=>x.length)[0];if(q){const att=q.filter(r=>r.complete_pass==1||r.incomplete_pass==1||r.interception==1),i=sum(q,r=>r.interception);out.push([q[0].passer,`${att.filter(r=>r.complete_pass==1).length}/${att.length}, ${yd(q)} yardas${td(q.filter(r=>r.complete_pass==1))}${i?`, ${i} INT`:''}. ${nf(avg(q,r=>r.epa),2)} EPA/dropback`])}
  const c=mejor('rusher',x=>sum(x,r=>r.yards_gained))[0];if(c)out.push([c[0].rusher,`${c.length} carreras, ${sum(c,r=>r.yards_gained)} yardas${td(c)}`]);
  for(const x of mejor('receiver',yd).slice(0,2))out.push([x[0].receiver,`${x.filter(r=>r.complete_pass==1).length} de ${x.length} recepciones, ${yd(x)} yardas${td(x.filter(r=>r.complete_pass==1))}`]);
  const n=v=>+v||0,def=dfn.filter(r=>r.game_id==g.game_id&&tm(r.team)==team).sort((p,q)=>(n(q.def_sacks)*4+n(q.def_ints)*5+n(q.def_pressures)+n(q.def_tackles_combined)*.3)-(n(p.def_sacks)*4+n(p.def_ints)*5+n(p.def_pressures)+n(p.def_tackles_combined)*.3))[0];
@@ -764,7 +764,7 @@ function draw(){
  $('#fsum').innerHTML=chip('Fase',txt('st'),'st')+chip('Semanas',`${val('w1')} a ${val('w2')}`)+(val('team')?chip('Equipo',txt('team'),'team'):'')+chip('Down',txt('down'),'down')+chip('Mínimo',`${val('min')} ${(tab=='Defensores'?'partido':'jugada')+(val('min')==1?'':'s')}`,'min')+`<span class="glass${act?' on':''}">${act?`Filtros (${act} ${act>1?'activos':'activo'})`:'Más filtros'}</span>`;$('#reset').disabled=!act;
  $('#names').innerHTML=list.map(o=>`<option value="${esc(label(o))}">`).join('');$('#tools').replaceChildren();
  $('#chips').innerHTML=mine===list?'':mine.map(o=>`<button data-rm="${esc(o.id)}" aria-label="Quitar ${esc(o.name)}">${badge(o.team)}<span class="nm">${esc(full(o))}</span> ✕</button>`).join('')+(mine.length>1&&view!='Ficha'?'<button data-cmp>Comparar</button>':'')+'<button data-rm="">Quitar todos</button>';
- const semanal=Object.values(EXTRA[tab]||{}).map(v=>v[0]).join(', ');$('#note').textContent=(isPass()?'Dropback: toda jugada de pase, con sacks y scrambles. Profundo: 20 o más air yards. Play action, screens, motion, atrapables, interceptables y blitz: FTN Data via nflverse, solo partidos ya revisados. '+(isDef()?'Izquierda y derecha son las del ataque rival. Next Gen Stats se calcula semana a semana. ':'Next Gen Stats solo incluye a jugadores con volumen suficiente. '):'')+(isRun()?(isDef()?'Izquierda y derecha son las del ataque rival. Las yardas sobre lo esperado y la caja se calculan semana a semana. ':'')+'Solo carreras diseñadas: los scrambles cuentan como jugada de pase. Frenada: sin ganancia o con pérdida. En corto: 3.º o 4.º down con 2 yardas o menos. Contacto y placajes rotos (PFR) incluyen todas las carreras; yardas sobre lo esperado y caja (Next Gen Stats), solo corredores con volumen suficiente. ':'')+(isAux()?'Aquí solo actúan los filtros de fase y semanas. '+(isDrive()?'Puntos por serie aproximados: 7 por touchdown y 3 por field goal. ':tab=='Disciplina'?'Cuenta las penalizaciones aceptadas. El EPA es el de la jugada completa, visto desde el equipo sancionado. ':''):'')+(Object.keys(X2).length&&semanal?`Datos semanales (${semanal}): ${playFilters()?'no permiten filtrar por down, distancia, zona, cuarto ni marcador, así que aparecen vacíos con estos filtros':'solo responden a fase, semanas y equipo'}. `:'')+(tab=='Defensores'?'Datos de Pro Football Reference. Aquí solo actúan los filtros de fase, semanas, equipo, mínimo y posición.':`EPA: puntos esperados añadidos. Éxito: jugada con EPA positivo. Explosiva: pase de 20 o más yardas o carrera de 10 o más. Las jugadas de pase incluyen sacks y scrambles.${tab=='Defensas'?' Blitz: FTN Data via nflverse.':''}`);
+ const semanal=Object.values(EXTRA[tab]||{}).map(v=>v[0]).join(', ');$('#note').textContent=(isPass()?'Dropback: toda jugada de pase, con sacks y scrambles. Profundo: 20 o más air yards. Play action, screens, motion, atrapables, interceptables y blitz: FTN Data via nflverse, solo partidos ya revisados. '+(isDef()?'Izquierda y derecha son las del ataque rival. Next Gen Stats se calcula semana a semana. ':'Next Gen Stats solo incluye a jugadores con volumen suficiente. '):'')+(isRun()?(isDef()?'Izquierda y derecha son las del ataque rival. Las yardas sobre lo esperado y la caja se calculan semana a semana. ':'')+'Solo carreras diseñadas: los scrambles cuentan como jugada de pase. Frenada: sin ganancia o con pérdida. En corto: 3.º o 4.º down con 2 yardas o menos. Contacto y placajes rotos (PFR) incluyen todas las carreras; yardas sobre lo esperado y caja (Next Gen Stats), solo corredores con volumen suficiente. ':'')+(isAux()?'Aquí solo actúan los filtros de fase y semanas. '+(isDrive()?'Puntos por serie aproximados: 7 por touchdown y 3 por field goal. ':tab=='Disciplina'?'Cuenta las penalizaciones aceptadas. El EPA es el de la jugada completa, visto desde el equipo sancionado. ':''):'')+(Object.keys(X2).length&&semanal?`Datos semanales (${semanal}): ${playFilters()?'no permiten filtrar por down, distancia, zona, cuarto ni marcador, así que aparecen vacíos con estos filtros':'solo responden a fase, semanas y equipo'}. `:'')+(tab=='Defensores'?'Datos de Pro Football Reference. Aquí solo actúan los filtros de fase, semanas, equipo, mínimo y posición.':`EPA: puntos esperados añadidos. Success rate: % de jugadas con EPA positivo. Explosive play: pase de 20 o más yardas o carrera de 10 o más. Las jugadas de pase incluyen sacks y scrambles.${tab=='Defensas'?' Blitz: FTN Data via nflverse.':''}`);
  try{localStorage.setItem('nfl-ui',JSON.stringify({tab,view,sort,asc,X,Y,sel,picks:[...picks],posSel:[...posSel],f:F.map(([id])=>[id,val(id)])}))}catch{}
  if(!mine.length){const miss=tab=='Defensores'&&!dfn.length||tab!='Defensores'&&!rows.length;out.innerHTML=`<div class="none"><h3>${miss?'Falta un archivo':'Nadie cumple estos filtros'}</h3><p>${miss?`Esta vista necesita ${tab=='Defensores'?'advstats_week_def_2026.csv':'play_by_play_2026.csv.gz'}.`:'Baja el mínimo o amplía las semanas.'}</p><button class="btn" id="fix">${miss?'Cargar datos':'Quitar filtros'}</button></div>`;$('#fix').onclick=miss?()=>panel(true):()=>{reset();draw()};return}
  if(view=='Tabla')drawTable(mine,list,m,out);else if(view=='Ficha')picks.size>1&&mine.length>1?drawCompare(mine,m,out):drawCard(list,m,out);else drawPlot(list,m,out);
